@@ -10,7 +10,7 @@ def size(vector): #to output the magnitude of a 2d vector where it is in the for
     return sqrt(vector[0]**2 + vector[1]**2)
 
 def crossproduct(v1,v2): #cross product of 2d vectors
-    a = v1[0]
+    a=v1[0]
     b=v1[1]
     c=v2[0]
     d=v2[1]
@@ -33,22 +33,41 @@ def bisect(a,b,xy,c):
             ga=gm
     return m
 
+def ellipsebisect(r,s,xy,c,n,m,a,b):
+    eps = 1e-11
+    er = e(r,xy,c,n,m,a,b) #er is the e function but starting by inputting r
+    while abs(r-s) > eps:
+        mid = (r+s)/2
+        em = e(mid,xy,c,n,m,a,b)
+        if er*em <= 0:
+            s = mid
+        else:
+            r = mid
+            er=em
+    return mid
+
+
 def findfirstinterval(xy,c): #find an a and b where g(a) and g(b) has different signs where phi ranges from 0 to pi, returns [a,b]
-    a = -pi-2*pi/1000
+    times = 2000
+    a = -pi-2*pi/times
     b = -pi
-    for i in range(1000): # to find a and b when f(a) is neg and f(b) is pos
-        a += 2*pi/1000
-        b += 2*pi/1000
+    for i in range(times): # to find a and b when f(a) is neg and f(b) is pos
+        a += 2*pi/times
+        b += 2*pi/times
         if g(a,xy,c)*g(b,xy,c) <= 0: #we want this pair of a and b
-            return [a,b] #in find all intervals i think append to a list
+            return [a,b] 
+
+  
+
 
 def findeveryinterval(xy,c):
     ablst = []
-    a = -pi-2*pi/1000
+    times = 2000
+    a = -pi-2*pi/times
     b = -pi
-    for i in range(1000): # to find a and b when f(a) is neg and f(b) is pos
-        a += 2*pi/1000
-        b += 2*pi/1000
+    for i in range(times): # to find a and b when f(a) is neg and f(b) is pos
+        a += 2*pi/times
+        b += 2*pi/times
         if g(a,xy,c)*g(b,xy,c) <= 0:
             ablst.append([a,b])
     return ablst
@@ -64,7 +83,39 @@ def g(phi,xy,c): #how far the bounce is from hitting c kinda so we want to outpu
     unit_v = [(P[0]-B[0])/size(v),(P[1]-B[1])/size(v)]
     return R(unit_u,unit_v,P)
 
+def ellipse(x,y,a,b,n,m): #returns the output of the lhs of the ellipse equation
+    return ((x-n)/a)**2 + ((y-m)/b)**2
+
+def normalvector(t,a,b): #the normal vector at P
+    return [b*cos(t),a*sin(t)]
+
+def e(t,xy,c,n,m,a,b): #checks the equation to see if the bounce is correct kinda - outputs 0 if correct
+    A = xy #starting point
+    P = [n + a*cos(t),m + b*sin(t)] #point on the ellipse
+    B = [0,c] #end point
+
+    u = [P[0]-A[0],P[1]-A[1]]
+    unit_u = [(P[0]-A[0])/size(u),(P[1]-A[1])/size(u)]
+    v = [P[0]-B[0],P[1]-B[1]]
+    unit_v = [(P[0]-B[0])/size(v),(P[1]-B[1])/size(v)]
+    return R(unit_u,unit_v,normalvector(t,a,b))
+
+def ellipsefindfirstinterval(xy,c,n,m,a,b):
+    times = 2000
+    r = -pi-2*pi/times
+    s = -pi
+    for i in range(times): # to find a and b when f(a) is neg and f(b) is pos
+        r += 2*pi/times
+        s += 2*pi/times
+        if e(r,xy,c,n,m,a,b)*e(s,xy,c,n,m,a,b) <= 0: #we want this pair of a and b
+            return [r,s]   
+
+
+
 #start of the tasks
+
+
+
 
 def draw_line(m,c,x0,ell): #task 1
     #find (x,y) which is the end point 
@@ -250,63 +301,17 @@ def thetamin(xy,c): #task 13
     return besttheta
 
 def thetaellipse(n,m,a,b,xy,c): #task 14
-    None
+    x0 = xy[0]
+    y0 = xy[1]
+    eps = 1e-11
+    if a == 0 or b==0 or ellipse(x0,y0,a,b,n,m) >= 1-eps or ellipse(0,c,a,b,n,m) >= 1-eps:
+        return False
+    r = ellipsefindfirstinterval(xy,c,n,m,a,b)[0]
+    s = ellipsefindfirstinterval(xy,c,n,m,a,b)[1]
+    t = ellipsebisect(r,s,xy,c,n,m,a,b) #change function
+    theta = atan2(m + b*sin(t) - y0, n + a*cos(t) - x0)    #what the question actually wants 
+    return theta 
 
         
-
-
-
-
-
-
-
-#plt.gca().set_aspect("equal","box")
-#plt.show()
-
-
-# frames = 300
-# worst = 0                                    # largest miss of B seen so far
-
-# for i in range(frames):
-#     s = 2*pi*i/frames                        # runs 0 -> 2*pi over the animation
-
-#     xy = [0.6*cos(s), 0.6*sin(s)]            # A moves on a circle of radius 0.6 (strictly inside)
-#     c = 0.8*sin(2*s)                         # B slides up and down, always inside (-1, 1)
-
-#     th = theta(xy, c)
-#     if th is False:                          # no root found: skip this frame
-#         continue
-
-#     plt.clf()                                # wipe the previous frame
-#     show_track(2, xy, th)                    # unit circle + A->P and P->Q
-
-#     plt.plot([xy[0]], [xy[1]], 'go')         # A
-#     plt.plot([0], [c], 'ro')                 # B
-#     plt.plot([0, 0], [-1, 1], 'k:')          # the line x = 0
-
-#     P, Q = track(2, xy, th)
-#     if abs(Q[0] - P[0]) > 1e-9:              # skip a vertical chord
-#         t = (0 - P[0]) / (Q[0] - P[0])
-#         y_at_0 = P[1] + t*(Q[1] - P[1])
-#         worst = max(worst, abs(y_at_0 - c))
-
-#     plt.xlim(-1.2, 1.2)
-#     plt.ylim(-1.2, 1.2)
-#     plt.gca().set_aspect('equal', 'box')     # must be inside the loop: plt.clf() resets it
-#     plt.pause(0.02)                          # draw this frame, wait 20 ms
-
-# print("worst miss of B:", worst)
-
-# xy = [-1, 0]
-# c = 0
-# print(theta(xy,c))
-
-# xy = [0.5, 0]
-# c = 0.5
-# print(theta(xy,c))
-
-# xy = [0.5, 0.5]
-# c = -0.5
-# print(theta(xy,c))
 
 
